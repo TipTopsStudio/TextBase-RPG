@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Multiplayer Text-Based RPG</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Courier New', monospace;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e3e3e3;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #ffd700;
+            font-size: 2.5rem;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #cccccc;
+            font-size: 1.1rem;
+        }
+
+        .game-container {
+            display: grid;
+            grid-template-columns: 1fr 300px;
+            gap: 20px;
+            height: 80vh;
+        }
+
+        .main-panel {
+            background: rgba(0,0,0,0.3);
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .side-panel {
+            background: rgba(0,0,0,0.3);
+            border: 2px solid #444;
+            border-radius: 10px;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .game-output {
+            flex-grow: 1;
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 15px;
+            overflow-y: auto;
+            margin-bottom: 15px;
+            font-size: 14px;
+            line-height: 1.4;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+        }
+
+        #messageInput {
+            flex-grow: 1;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 5px;
+            padding: 10px;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+
+        .btn {
+            background: #4a90e2;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            padding: 10px 20px;
+            cursor: pointer;
+            font-family: 'Courier New', monospace;
+            transition: background 0.3s;
+        }
+
+        .btn:hover {
+            background: #357abd;
+        }
+
+        .btn:disabled {
+            background: #666;
+            cursor: not-allowed;
+        }
+
+        .btn-success { background: #5cb85c; }
+        .btn-success:hover { background: #4cae4c; }
+
+        .btn-danger { background: #d9534f; }
+        .btn-danger:hover { background: #c9302c; }
+
+        .btn-warning { background: #f0ad4e; }
+        .btn-warning:hover { background: #ec971f; }
+
+        .player-stats {
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        .stat-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+        }
+
+        .room-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .room-list {
+            max-height: 200px;
+            overflow-y: auto;
+            background: rgba(0,0,0,0.5);
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            margin-bottom: 15px;
+        }
+
+        .room-item {
+            background: rgba(255,255,255,0.1);
+            border: 1px solid #555;
+            border-radius: 3px;
+            padding: 8px;
+            margin-bottom: 5px;
+            cursor: pointer;
+            transition: background 0.3s;
+        }
+
+        .room-item:hover {
+            background: rgba(255,255,255,0.2);
+        }
+
+        .room-item.full {
+            background: rgba(255,0,0,0.1);
+            cursor: not-allowed;
+        }
+
+        .character-creation {
+            background: rgba(0,0,0,0.7);
+            border: 2px solid #ffd700;
+            border-radius: 10px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 15px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 5px;
+            color: #ffd700;
+        }
+
+        .form-group select,
+        .form-group input {
+            width: 100%;
+            background: #333;
+            border: 1px solid #555;
+            border-radius: 3px;
+            padding: 8px;
+            color: #fff;
+            font-family: 'Courier New', monospace;
+        }
+
+        .chat-area {
+            flex-grow: 1;
+            background: #000;
+            border: 1px solid #333;
+            border-radius: 5px;
+            padding: 10px;
+            overflow-y: auto;
+            margin-bottom: 10px;
+            font-size: 12px;
+        }
+
+        .game-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 5px;
+            margin-bottom: 15px;
+        }
+
+        .action-btn {
+            flex: 1;
+            min-width: 80px;
+            background: #666;
+            color: white;
+            border: none;
+            border-radius: 3px;
+            padding: 8px;
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .action-btn:hover {
+            background: #777;
+        }
+
+        .connection-status {
+            text-align: center;
+            padding: 10px;
+            border-radius: 5px;
+            margin-bottom: 15px;
+        }
+
+        .status-connected { background: rgba(92,184,92,0.3); }
+        .status-disconnected { background: rgba(217,83,79,0.3); }
+        .status-connecting { background: rgba(240,173,78,0.3); }
+
+        .rarity-common { color: #ffffff; }
+        .rarity-uncommon { color: #1eff00; }
+        .rarity-rare { color: #0080ff; }
+        .rarity-epic { color: #c000ff; }
+        .rarity-legendary { color: #ffb000; }
+        .rarity-mythic { color: #ff2020; }
+
+        @media (max-width: 768px) {
+            .game-container {
+                grid-template-columns: 1fr;
+                grid-template-rows: 1fr auto;
+            }
+            
+            .side-panel {
+                height: 300px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🐉 Multiplayer RPG 🏰</h1>
+            <p>A text-based adventure for multiple players</p>
+        </div>
+
+        <div id="connectionStatus" class="connection-status status-disconnected">
+            Connecting to server...
+        </div>
+
+        <!-- Main Game Interface -->
+        <div id="gameInterface" class="game-container" style="display: none;">
+            <div class="main-panel">
+                <div id="gameOutput" class="game-output"></div>
+                
+                <div class="game-actions" id="gameActions">
+                    <button class="action-btn" onclick="moveToLocation('Town')">Town</button>
+                    <button class="action-btn" onclick="moveToLocation('Market')">Market</button>
+                    <button class="action-btn" onclick="moveToLocation('Blacksmith')">Blacksmith</button>
+                    <button class="action-btn" onclick="moveToLocation('Tavern')">Tavern</button>
+                    <button class="action-btn" onclick="moveToLocation('Forest')">Forest</button>
+                    <button class="action-btn" onclick="moveToLocation('Dungeon')">Dungeon</button>
+                </div>
+
+                <div class="input-area">
+                    <input type="text" id="messageInput" placeholder="Type a command or chat message..." 
+                           onkeypress="handleKeyPress(event)">
+                    <button class="btn" onclick="sendMessage()">Send</button>
+                </div>
+            </div>
+
+            <div class="side-panel">
+                <div id="playerStats" class="player-stats">
+                    <h3 style="color: #ffd700; margin-bottom: 10px;">Character</h3>
+                    <div id="statsContent">Not created yet</div>
+                </div>
+
+                <div id="chatArea" class="chat-area"></div>
+                
+                <div class="input-area">
+                    <input type="text" id="chatInput" placeholder="Chat message..." 
+                           onkeypress="handleChatKeyPress(event)">
+                    <button class="btn btn-success" onclick="sendChat()">Chat</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Room Selection Interface -->
+        <div id="roomInterface" class="main-panel">
+            <h2 style="color: #ffd700; margin-bottom: 20px;">Join or Create a Game Room</h2>
+            
+            <div class="room-controls">
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="playerNameInput" placeholder="Enter your name" style="flex: 1;">
+                    <button class="btn btn-success" onclick="setPlayerName()">Set Name</button>
+                </div>
+                
+                <div style="display: flex; gap: 10px;">
+                    <input type="text" id="roomNameInput" placeholder="Room name (optional)">
+                    <button class="btn btn-success" onclick="createRoom()">Create Room</button>
+                </div>
+                
+                <button class="btn" onclick="refreshRooms()">Refresh Room List</button>
+            </div>
+
+            <div id="roomList" class="room-list">
+                <p>Loading rooms...</p>
+            </div>
+        </div>
+
+        <!-- Character Creation Interface -->
+        <div id="characterCreation" class="character-creation" style="display: none;">
+            <h2 style="color: #ffd700; margin-bottom: 20px;">Create Your Character</h2>
+            
+            <div class="form-group">
+                <label for="raceSelect">Race:</label>
+                <select id="raceSelect" onchange="updateSubclasses()">
+                    <option value="">Select a race...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="classSelect">Class:</label>
+                <select id="classSelect" onchange="updateSubclasses()">
+                    <option value="">Select a class...</option>
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="subclassSelect">Subclass:</label>
+                <select id="subclassSelect">
+                    <option value="">Select a subclass...</option>
+                </select>
+            </div>
+
+            <button class="btn btn-success" onclick="createCharacter()">Create Character</button>
+        </div>
+    </div>
+
+    <!-- Socket.IO -->
+    <script src="https://cdn.socket.io/4.7.5/socket.io.min.js"></script>
+    
+    <script>
+        // Game state
+        let socket = null;
+        let playerName = '';
+        let currentRoom = null;
+        let playerData = null;
+        let gameData = {};
+
+        // Game data (races and classes)
+        const races = {
+            "Human": "Adaptable, ambitious, everywhere.",
+            "Elf": "Graceful, keen senses, long-lived.",
+            "Dwarf": "Stout, hardy, masters of metal and stone.",
+            "Halfling": "Nimble, lucky, small of stature.",
+            "Dragonborn": "Scaled warriors with elemental breath.",
+            "Gnome": "Clever tinkerers with sharp minds.",
+            "Half-Elf": "Versatile charm between human and elf.",
+            "Half-Orc": "Fierce, relentless, born survivors.",
+            "Tiefling": "Infernal-blooded with fiendish talent."
+        };
+
+        const classes = {
+            "Fighter": ["Champion", "Battle Master", "Eldritch Knight"],
+            "Wizard": ["School of Evocation", "School of Abjuration", "School of Divination"],
+            "Cleric": ["Life Domain", "Light Domain", "War Domain"],
+            "Rogue": ["Thief", "Assassin", "Arcane Trickster"],
+            "Ranger": ["Hunter", "Beast Master", "Gloom Stalker"],
+            "Paladin": ["Oath of Devotion", "Oath of Vengeance", "Oath of the Ancients"],
+            "Barbarian": ["Berserker", "Totem Warrior", "Ancestral Guardian"],
+            "Bard": ["College of Lore", "College of Valor", "College of Swords"],
+            "Sorcerer": ["Draconic Bloodline", "Wild Magic", "Divine Soul"],
+            "Warlock": ["The Fiend", "The Archfey", "The Great Old One"]
+        };
+
+        // Initialize connection
+        function initializeSocket() {
+            socket = io();
+            
+            socket.on('connect', () => {
+                updateConnectionStatus('Connected', 'connected');
+                addGameMessage('Connected to server!', 'system');
+            });
+
+            socket.on('disconnect', () => {
+                updateConnectionStatus('Disconnected', 'disconnected');
+                addGameMessage('Disconnected from server.', 'system');
+            });
+
+            socket.on('connected', (data) => {
+                console.log('Connected with session:', data.session_id);
+                refreshRooms();
+            });
+
+            socket.on('rooms_list', (data) => {
+                displayRooms(data.rooms);
+            });
+
+            socket.on('room_created', (data) => {
+                addGameMessage(`Room "${data.room_name}" created! Room ID: ${data.room_id}`, 'system');
+                refreshRooms();
+            });
+
+            socket.on('joined_room', (data) => {
+                currentRoom = data.room_id;
+                addGameMessage(`Joined room: ${data.room_id}`, 'system');
+                showGameInterface();
+                if (!playerData || !playerData.race) {
+                    showCharacterCreation();
+                }
+            });
+
+            socket.on('player_joined', (data) => {
+                addGameMessage(data.message, 'system');
+            });
+
+            socket.on('player_left', (data) => {
+                addGameMessage(data.message, 'system');
+            });
+
+            socket.on('game_response', (data) => {
+                handleGameResponse(data);
+            });
+
+            socket.on('game_update', (data) => {
+                addGameMessage(data.message || 'Game updated', 'game');
+            });
+
+            socket.on('game_state_update', (data) => {
+                updateGameState(data.room_state);
+            });
+
+            socket.on('chat_message', (data) => {
+                addChatMessage(data);
+            });
+
+            socket.on('error', (data) => {
+                addGameMessage(`Error: ${data.message}`, 'error');
+            });
+        }
+
+        // UI Functions
+        function updateConnectionStatus(text, status) {
+            const statusEl = document.getElementById('connectionStatus');
+            statusEl.textContent = text;
+            statusEl.className = `connection-status status-${status}`;
+        }
+
+        function addGameMessage(message, type = 'game') {
+            const output = document.getElementById('gameOutput');
+            const div = document.createElement('div');
+            div.style.marginBottom = '5px';
+            
+            const timestamp = new Date().toLocaleTimeString();
+            
+            switch(type) {
+                case 'system':
+                    div.style.color = '#ffd700';
+                    div.innerHTML = `[${timestamp}] <strong>SYSTEM:</strong> ${message}`;
+                    break;
+                case 'error':
+                    div.style.color = '#ff6b6b';
+                    div.innerHTML = `[${timestamp}] <strong>ERROR:</strong> ${message}`;
+                    break;
+                case 'combat':
+                    div.style.color = '#ff4757';
+                    div.innerHTML = `[${timestamp}] <strong>COMBAT:</strong> ${message}`;
+                    break;
+                default:
+                    div.style.color = '#e3e3e3';
+                    div.innerHTML = `[${timestamp}] ${message}`;
+            }
+            
+            output.appendChild(div);
+            output.scrollTop = output.scrollHeight;
+        }
+
+        function addChatMessage(data) {
+            const chatArea = document.getElementById('chatArea');
+            const div = document.createElement('div');
+            div.style.marginBottom = '3px';
+            div.style.color = '#87ceeb';
+            
+            const time = new Date(data.timestamp).toLocaleTimeString();
+            div.innerHTML = `[${time}] <strong>${data.player_name}:</strong> ${data.message}`;
+            
+            chatArea.appendChild(div);
+            chatArea.scrollTop = chatArea.scrollHeight;
+        }
+
+        function displayRooms(rooms) {
+            const roomList = document.getElementById('roomList');
+            
+            if (!rooms || rooms.length === 0) {
+                roomList.innerHTML = '<p style="color: #999;">No rooms available. Create one!</p>';
+                return;
+            }
+
+            roomList.innerHTML = '';
+            rooms.forEach(room => {
+                const div = document.createElement('div');
+                div.className = `room-item ${room.status === 'full' ? 'full' : ''}`;
+                div.innerHTML = `
+                    <div style="font-weight: bold;">${room.room_name}</div>
+                    <div style="font-size: 0.9em; color: #ccc;">
+                        Players: ${room.players}/${room.max_players} | ID: ${room.room_id}
+                    </div>
+                `;
+                
+                if (room.status !== 'full') {
+                    div.onclick = () => joinRoom(room.room_id);
+                }
+                
+                roomList.appendChild(div);
+            });
+        }
+
+        function showGameInterface() {
+            document.getElementById('roomInterface').style.display = 'none';
+            document.getElementById('gameInterface').style.display = 'grid';
+        }
+
+        function showCharacterCreation() {
+            populateCharacterCreation();
+            document.getElementById('characterCreation').style.display = 'block';
+        }
+
+        function populateCharacterCreation() {
+            const raceSelect = document.getElementById('raceSelect');
+            const classSelect = document.getElementById('classSelect');
+            
+            // Populate races
+            raceSelect.innerHTML = '<option value="">Select a race...</option>';
+            Object.keys(races).forEach(race => {
+                const option = document.createElement('option');
+                option.value = race;
+                option.textContent = race;
+                raceSelect.appendChild(option);
+            });
+
+            // Populate classes
+            classSelect.innerHTML = '<option value="">Select a class...</option>';
+            Object.keys(classes).forEach(cls => {
+                const option = document.createElement('option');
+                option.value = cls;
+                option.textContent = cls;
+                classSelect.appendChild(option);
+            });
+        }
+
+        function updateSubclasses() {
+            const classSelect = document.getElementById('classSelect');
+            const subclassSelect = document.getElementById('subclassSelect');
+            
+            subclassSelect.innerHTML = '<option value="">Select a subclass...</option>';
+            
+            if (classSelect.value && classes[classSelect.value]) {
+                classes[classSelect.value].forEach(subclass => {
+                    const option = document.createElement('option');
+                    option.value = subclass;
+                    option.textContent = subclass;
+                    subclassSelect.appendChild(option);
+                });
+            }
+        }
+
+        function updatePlayerStats() {
+            if (!playerData) return;
+            
+            const statsContent = document.getElementById('statsContent');
+            
+            if (!playerData.race) {
+                statsContent.innerHTML = 'Character not created yet';
+                return;
+            }
+
+            statsContent.innerHTML = `
+                <div class="stat-row"><strong>${playerData.name}</strong></div>
+                <div class="stat-row">
+                    <span>${playerData.race} ${playerData.character_class}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Level:</span> <span>${playerData.level}</span>
+                </div>
+                <div class="stat-row">
+                    <span>HP:</span> <span>${playerData.combat.current_hp}/${playerData.combat.max_hp}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Gold:</span> <span>${playerData.gold}</span>
+                </div>
+                <div class="stat-row">
+                    <span>Location:</span> <span>${playerData.location}</span>
+                </div>
+                <hr style="margin: 10px 0; border-color: #444;">
+                <div class="stat-row">
+                    <span>STR:</span> <span>${playerData.stats.strength}</span>
+                </div>
+                <div class="stat-row">
+                    <span>DEX:</span> <span>${playerData.stats.dexterity}</span>
+                </div>
+                <div class="stat-row">
+                    <span>CON:</span> <span>${playerData.stats.constitution}</span>
+                </div>
+                <div class="stat-row">
+                    <span>INT:</span> <span>${playerData.stats.intelligence}</span>
+                </div>
+                <div class="stat-row">
+                    <span>WIS:</span> <span>${playerData.stats.wisdom}</span>
+                </div>
+                <div class="stat-row">
+                    <span>CHA:</span> <span>${playerData.stats.charisma}</span>
+                </div>
+            `;
+        }
+
+        // Game Actions
+        function setPlayerName() {
+            const nameInput = document.getElementById('playerNameInput');
+            if (nameInput.value.trim()) {
+                playerName = nameInput.value.trim();
+                addGameMessage(`Name set to: ${playerName}`, 'system');
+                nameInput.disabled = true;
+            }
+        }
+
+        function createRoom() {
+            if (!playerName) {
+                alert('Please set your name first!');
+                return;
+            }
+            
+            const roomNameInput = document.getElementById('roomNameInput');
+            socket.emit('create_room', {
+                room_name: roomNameInput.value.trim() || `${playerName}'s Room`,
+                max_players: 4
+            });
+        }
+
+        function joinRoom(roomId) {
+            if (!playerName) {
+                alert('Please set your name first!');
+                return;
+            }
+            
+            socket.emit('join_room', {
+                room_id: roomId,
+                player_name: playerName
+            });
+        }
+
+        function refreshRooms() {
+            socket.emit('list_rooms');
+        }
+
+        function createCharacter() {
+            const race = document.getElementById('raceSelect').value;
+            const cls = document.getElementById('classSelect').value;
+            const subclass = document.getElementById('subclassSelect').value;
+            
+            if (!race || !cls || !subclass) {
+                alert('Please select race, class, and subclass!');
+                return;
+            }
+
+            socket.emit('game_action', {
+                type: 'create_character',
+                race: race,
+                class: cls,
+                subclass: subclass
+            });
+        }
+
+        function moveToLocation(location) {
+            socket.emit('game_action', {
+                type: 'move',
+                destination: location
+            });
+        }
+
+        function sendMessage() {
+            const input = document.getElementById('messageInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                // Check if it's a command or regular message
+                if (message.startsWith('/')) {
+                    handleCommand(message);
+                } else {
+                    addGameMessage(`You: ${message}`, 'game');
+                }
+                input.value = '';
+            }
+        }
+
+        function sendChat() {
+            const input = document.getElementById('chatInput');
+            const message = input.value.trim();
+            
+            if (message) {
+                socket.emit('chat_message', { message: message });
+                input.value = '';
+            }
+        }
+
+        function handleCommand(command) {
+            // Simple command handling
+            const parts = command.slice(1).split(' ');
+            const cmd = parts[0].toLowerCase();
+            
+            switch(cmd) {
+                case 'stats':
+                    addGameMessage('Character stats displayed in side panel', 'system');
+                    break;
+                case 'help':
+                    addGameMessage('Available commands: /stats, /help, /ready', 'system');
+                    break;
+                case 'ready':
+                    socket.emit('game_action', { type: 'ready_toggle' });
+                    break;
+                default:
+                    addGameMessage(`Unknown command: ${command}`, 'error');
+            }
+        }
+
+        function handleGameResponse(data) {
+            if (data.error) {
+                addGameMessage(data.error, 'error');
+                return;
+            }
+
+            if (data.success && data.message) {
+                addGameMessage(data.message, 'game');
+            }
+
+            if (data.player_data) {
+                playerData = data.player_data;
+                updatePlayerStats();
+                
+                // Hide character creation if character was created
+                if (playerData.race) {
+                    document.getElementById('characterCreation').style.display = 'none';
+                }
+            }
+
+            if (data.game_started) {
+                addGameMessage('🎮 Game has started! All players are ready!', 'system');
+            }
+        }
+
+        function updateGameState(roomState) {
+            if (roomState && roomState.players) {
+                const myPlayer = roomState.players.find(p => p.name === playerName);
+                if (myPlayer) {
+                    playerData = myPlayer;
+                    updatePlayerStats();
+                }
+            }
+        }
+
+        // Event handlers
+        function handleKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendMessage();
+            }
+        }
+
+        function handleChatKeyPress(event) {
+            if (event.key === 'Enter') {
+                sendChat();
+            }
+        }
+
+        // Initialize when page loads
+        window.onload = function() {
+            initializeSocket();
+        };
+    </script>
+</body>
+</html>
